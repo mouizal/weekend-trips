@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bavaria Photo Trip</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --bg:#f6f3ec; --surface:#ffffff; --fg:#231f1a; --muted:#6b6358;
+  --line:#e4ddcf; --accent:#2f5d4f; --accent-2:#b5542a;
+  --map-bg:#dce7e0; --map-line:#c3d3c9;
+  --zone-osterseen:#2f6fb0; --zone-kochelsee:#b5542a; --zone-kesselberg:#7a5ca8; --zone-walchensee:#2f8a5c;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#15140f; --surface:#1f1d17; --fg:#ece7da; --muted:#a39d8c;
+    --line:#332f26; --accent:#6fb89f; --accent-2:#e08c5e;
+    --map-bg:#1b2420; --map-line:#2a362f;
+    --zone-osterseen:#6fa8dc; --zone-kochelsee:#e08c5e; --zone-kesselberg:#b49ce0; --zone-walchensee:#6fcf9b;
+    color-scheme: dark;
+  }
+}
+*{box-sizing:border-box}
+body{background:var(--bg); color:var(--fg); font-family:'Inter',system-ui,sans-serif; margin:0}
+h1,h2,h3{font-family:'Fraunces',serif; font-weight:600; margin:0}
+.wrap{padding-left:16px; padding-right:16px}
+header.hero{background:linear-gradient(160deg,var(--accent),#1c4337); padding-top:28px; padding-bottom:22px}
+header.hero .wrap{display:flex; flex-direction:column; gap:6px}
+header.hero h1{color:#fdfbf4; font-size:clamp(1.5rem,4vw,2.1rem); text-wrap:balance}
+header.hero p{color:#d8e8e0; margin:0; font-size:.95rem; max-width:60ch}
+.legend{display:flex; flex-wrap:wrap; gap:10px 16px; margin-top:14px}
+.legend span{display:inline-flex; align-items:center; gap:6px; font-size:.82rem; color:#eef3ee}
+.legend i{width:10px; height:10px; border-radius:50%; display:inline-block; flex:none}
+
+#map-wrap{background:var(--map-bg); position:relative}
+#map{position:relative; width:100%; max-width:560px; aspect-ratio:3/5; margin:0 auto; overflow:hidden}
+#map img.basemap{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block}
+.pin{position:absolute; width:16px; height:16px; margin:-8px 0 0 -8px; border-radius:50%; border:2px solid #fff; box-shadow:0 1px 3px rgba(0,0,0,.35); cursor:pointer}
+.pin.parking{width:18px; height:18px; margin:-9px 0 0 -9px; border-radius:5px; display:flex; align-items:center; justify-content:center; font-size:10px; background:#fff; border:2px solid var(--accent-2)}
+.map-caption{text-align:center; font-size:.76rem; color:var(--muted); padding:8px 0 14px}
+
+main{padding-top:20px; padding-bottom:28px; max-width:780px; margin:0 auto}
+
+.plan{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:16px 18px; margin-bottom:22px}
+.plan h2{font-size:1.05rem; margin-bottom:10px}
+.plan ol{margin:0; padding-left:1.2em; display:flex; flex-direction:column; gap:7px; font-size:.92rem}
+.plan ol b{font-variant-numeric:tabular-nums}
+.plan .note{margin-top:10px; font-size:.82rem; color:var(--muted)}
+
+.zone-title{display:flex; align-items:center; gap:8px; margin:26px 0 12px}
+.zone-title i{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none}
+.zone-title h2{font-size:1.1rem}
+
+.card{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin-bottom:12px}
+.card-head{display:flex; justify-content:space-between; align-items:baseline; gap:10px; flex-wrap:wrap}
+.card-head h3{font-size:1rem}
+.card-head .alt{font-size:.78rem; color:var(--muted); font-variant-numeric:tabular-nums}
+.card p{margin:6px 0 0; font-size:.88rem; line-height:1.5}
+.card p.tip{color:var(--muted)}
+.card .tags{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px}
+.tag{font-size:.74rem; padding:3px 8px; border-radius:999px; background:var(--bg); border:1px solid var(--line); color:var(--muted)}
+.tag.warn{color:#9a3b1f; border-color:#d8a98f; background:rgba(181,84,42,.08)}
+@media (prefers-color-scheme: dark){ .tag.warn{color:#f0a480; border-color:#6b3e26; background:rgba(224,140,94,.12)} }
+.card a.gmaps{margin-top:10px; display:inline-flex; align-items:center; gap:6px; font-size:.85rem; font-weight:600; color:var(--accent); text-decoration:none; border:1px solid var(--line); padding:7px 12px; border-radius:999px}
+.card a.gmaps:hover{border-color:var(--accent)}
+.card a.parking{margin-top:10px; margin-left:8px; display:inline-flex; align-items:center; gap:6px; font-size:.85rem; font-weight:600; color:var(--accent-2); text-decoration:none; border:1px solid var(--line); padding:7px 12px; border-radius:999px}
+.card a.parking:hover{border-color:var(--accent-2)}
+.card a.view{margin-top:10px; margin-left:8px; display:inline-flex; align-items:center; gap:6px; font-size:.85rem; font-weight:600; color:var(--fg); text-decoration:none; border:1px solid var(--line); padding:7px 12px; border-radius:999px; background:var(--bg)}
+.card a.view:hover{border-color:var(--fg)}
+
+.gallery{display:flex; gap:8px; overflow-x:auto; margin-top:10px; padding-bottom:2px; -webkit-overflow-scrolling:touch}
+.gallery button{flex:none; display:block; height:110px; width:150px; border-radius:8px; overflow:hidden; border:1px solid var(--line); padding:0; background:none; cursor:pointer; line-height:0}
+.gallery img{display:block; height:100%; width:100%; object-fit:cover}
+
+footer{text-align:center; color:var(--muted); font-size:.8rem; padding:20px 0}
+
+#lightbox{position:fixed; inset:0; background:rgba(10,10,8,.92); display:none; align-items:center; justify-content:center; z-index:50; padding:20px}
+#lightbox.open{display:flex}
+#lightbox img{max-width:100%; max-height:100%; border-radius:6px}
+#lightbox .close{position:absolute; top:16px; right:16px; width:36px; height:36px; border-radius:50%; background:rgba(255,255,255,.15); color:#fff; border:none; font-size:18px; cursor:pointer}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <h1>Bavaria Photo Trip</h1>
+    <p>16 spots scouted around the Osterseen lakes, Kochelsee and Walchensee. Tap a point on the map or a card to open it in Google Maps.</p>
+    <div class="legend">
+      <span><i style="background:var(--zone-osterseen)"></i>Osterseen</span>
+      <span><i style="background:var(--zone-kochelsee)"></i>Kochelsee</span>
+      <span><i style="background:var(--zone-kesselberg)"></i>Kesselberg</span>
+      <span><i style="background:var(--zone-walchensee)"></i>Walchensee</span>
+    </div>
+  </div>
+</header>
+
+<div id="map-wrap">
+  <div id="map">
+    <img class="basemap" src="img/basemap.jpg" alt="Satellite map of the trip area">
+  </div>
+  <p class="map-caption">Tap a pin to jump to its card, or use "View on map" for live Google Maps.</p>
+</div>
+
+<main>
+  <div class="wrap">
+    <div class="plan">
+      <h2>Suggested visiting order</h2>
+      <ol>
+        <li><b>Before sunrise</b> — Ostersee (jetty) or the 3 Kochelsee boathouses: both are described as "best early, crowded during the day".</li>
+        <li><b>Morning</b> — The rest of the Osterseen (small lakes, drone viewpoint) while the mist is still around.</li>
+        <li><b>Midday</b> — Head down to Kochelsee (village, bench, Peer Gynt's Morning Mood), then Kesselberg (winding pass road, viewed from a fixed point or by drone).</li>
+        <li><b>Afternoon</b> — Back up toward Urfeld, the Viking village and the Walchensee (chapels, shores, panoramic viewpoints).</li>
+        <li><b>Evening</b> — If you're staying until dark: the illuminated cloister at Walchensee (Wikingerdorf) is meant for blue hour / night.</li>
+      </ol>
+      <p class="note">The Osterseen are to the north, the Walchensee to the south — about 35-40 minutes' drive between the two areas. Spots on the same lake are often only 2-3 minutes apart.</p>
+    </div>
+
+    <div id="zones"></div>
+  </div>
+</main>
+
+<footer>Map generated from your Location Scout findings.</footer>
+
+<div id="lightbox"><button class="close" aria-label="Close">✕</button><img id="lightbox-img" src="" alt=""></div>
+
+<script>
+const spots = [
+  {zone:'osterseen', name:'Osterseen — turquoise lake', lat:47.77291, lng:11.30784, x:29.47, y:21.58,
+   tip:'Wide angle + telephoto for the birds.', travel:'By car.', tags:[], photos:['1']},
+  {zone:'osterseen', name:'Ostersee — jetty', lat:47.77871, lng:11.31618, x:35.87, y:19.68, alt:'589 m',
+   tip:'Best early in the morning: crowded during the day.', travel:'By car.', tags:['Sunrise'], photos:['2'],
+   parking:{lat:47.7792558, lng:11.316695, x:36.26, y:19.50, label:'Osterseen Parkplatz Fohnsee'}},
+  {zone:'osterseen', name:'Ostersee — small lake / marsh', lat:47.78147, lng:11.31908, x:38.09, y:18.77, alt:'588 m',
+   tip:'Lots of composition options, misty mood.', travel:'Train to Iffeldorf, then 10-15 min on foot.', tags:['Walking access'], photos:['3']},
+  {zone:'osterseen', name:'Osterseen — aerial view', lat:47.79823, lng:11.28669, x:13.24, y:13.27,
+   tip:'Drone only — several no-fly zones in the area.', travel:'By car. Hiking trails around the lakes.', tags:['Drone','No-fly zones'], photos:['4'],
+   parking:{lat:47.798057, lng:11.291908, x:17.24, y:13.33, label:'Drone parking'}},
+
+  {zone:'kochelsee', name:'Kochelsee — the 3 boathouses', lat:47.65364, lng:11.31658, x:36.17, y:60.67, alt:'599 m',
+   tip:'Tripod + ND filters recommended to smooth the water.', travel:'Parking ~100 m from the spot. Reachable by bus or car.', tags:['Parking 100 m away','Can get crowded'], photos:['5','6','7','8']},
+  {zone:'kochelsee', name:'Kochelsee am See — village', lat:47.64833, lng:11.36198, x:71.02, y:62.41, alt:'599 m',
+   tip:'Blue hour / low angle by the water. Mist often lingers until midday in cool weather.', travel:'Car, train from Munich, or boat from Schlehdorf.', tags:[], photos:['14']},
+  {zone:'kochelsee', name:'Kochelsee — the bench (island view)', lat:47.64845, lng:11.36183, x:70.90, y:62.37, alt:'600 m',
+   tip:'A few meters from the previous spot, a different angle on the lake.', travel:'Same access as the village.', tags:[], photos:['13']},
+  {zone:'kochelsee', name:'Peer Gynt\'s Morning Mood', lat:47.66132, lng:11.35951, x:69.12, y:58.16, alt:'603 m',
+   tip:'Sunrise, set up the tripod quietly. A nice waterfall nearby, near Kochel am See.', travel:'Parking right next to it. Quiet in the morning.', tags:['Sunrise','Parking on site'], photos:['12']},
+
+  {zone:'kesselberg', name:'Kesselberg — winding pass road', lat:47.63738, lng:11.35568, x:66.18, y:66.00,
+   tip:'Needs a drone for this framing.', travel:'Parking nearby, marked on the map.', tags:['Drone'], photos:['15']},
+  {zone:'kesselberg', name:'Urfeld Chapel', lat:47.61609, lng:11.34399, x:57.21, y:72.96, alt:'806 m',
+   tip:'Small picturesque chapel with a stairway leading to it.', travel:'By car.', tags:[], photos:['16']},
+
+  {zone:'walchensee', name:'Wikingerdorf — illuminated cloister', lat:47.59383, lng:11.31899, x:38.02, y:80.25, alt:'801 m',
+   tip:'End of blue hour: illuminated cloister + rowboats. Viking village from the film "Wiki und die starken Männer" — crowded by day but empty and magical at night.', travel:'Parking across the street. By car or bike.', tags:['Blue hour / night','Few people at night'], photos:['17','18']},
+  {zone:'walchensee', name:'Walchensee — hidden bench view', lat:47.58416, lng:11.3079, x:29.51, y:83.41, alt:'804 m',
+   tip:'Viewpoint tucked in the greenery over the village and the lake. Best in spring/summer.', travel:'Car only.', tags:[], photos:['19']},
+  {zone:'walchensee', name:'St. Margareth — chapel', lat:47.58544, lng:11.32714, x:44.28, y:82.99,
+   tip:'Chapel by the turquoise water, great by drone (check local regulations).', travel:'Car recommended, parking marked on the map.', tags:['Drone'], photos:['20']},
+  {zone:'walchensee', name:'Walchensee — Herzogstand / Jochberg view', lat:47.57379, lng:11.3573, x:67.42, y:86.80, alt:'803 m',
+   tip:'Tripod + ND filter. View of the peaks from the rocky shore.', travel:'Paid road and parking.', tags:['Paid'], photos:['21']},
+  {zone:'walchensee', name:'Walchensee — aerial panorama (island)', lat:47.57992, lng:11.36705, x:74.91, y:84.79,
+   tip:'Wide view with the lake\'s island.', travel:'Car, bike, bus or on foot. Parking marked.', tags:[], photos:['22']},
+  {zone:'walchensee', name:'Walchensee — turquoise panorama', lat:47.57736, lng:11.3825, x:86.76, y:85.63,
+   tip:'Wide autumn/summer view, turquoise waters. Very busy on weekends.', travel:'Car or bike. Parking marked.', tags:['Busy on weekends'], photos:['23','24']},
+];
+
+const zoneLabels = {osterseen:'Osterseen', kochelsee:'Kochelsee', kesselberg:'Kesselberg', walchensee:'Walchensee'};
+const zoneOrder = ['osterseen','kochelsee','kesselberg','walchensee'];
+const colors = {osterseen:'#2f6fb0', kochelsee:'#b5542a', kesselberg:'#7a5ca8', walchensee:'#2f8a5c'};
+
+function gmapsLink(lat,lng){ return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`; }
+function gmapsViewLink(lat,lng){ return `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`; }
+
+// lightbox
+const lightbox = document.getElementById('lightbox');
+const lightboxImg = document.getElementById('lightbox-img');
+function openLightbox(src, alt){
+  lightboxImg.src = src; lightboxImg.alt = alt;
+  lightbox.classList.add('open');
+}
+lightbox.addEventListener('click', ()=> lightbox.classList.remove('open'));
+
+// build cards
+const zonesEl = document.getElementById('zones');
+zoneOrder.forEach(z=>{
+  const items = spots.filter(s=>s.zone===z);
+  const section = document.createElement('div');
+  const title = document.createElement('div');
+  title.className='zone-title';
+  title.innerHTML = `<i style="background:var(--zone-${z})"></i><h2>${zoneLabels[z]}</h2>`;
+  section.appendChild(title);
+  items.forEach(s=>{
+    const card = document.createElement('div');
+    card.className='card';
+    card.id = 'spot-'+s.lat+'-'+s.lng;
+    card.innerHTML = `
+      <div class="card-head"><h3>${s.name}</h3>${s.alt?`<span class="alt">${s.alt}</span>`:''}</div>
+      <div class="gallery">${s.photos.map(p=>`<button type="button" data-full="img/full/${p}.jpg" data-alt="${s.name}"><img src="img/thumb/${p}.jpg" loading="lazy" alt="${s.name}"></button>`).join('')}</div>
+      <p class="tip">${s.tip}</p>
+      <p>${s.travel}</p>
+      ${s.tags.length?`<div class="tags">${s.tags.map(t=>`<span class="tag${t.toLowerCase().includes('paid')||t.toLowerCase().includes('busy')||t.toLowerCase().includes('crowded')||t.toLowerCase().includes('no-fly')?' warn':''}">${t}</span>`).join('')}</div>`:''}
+      <a class="view" href="${gmapsViewLink(s.lat,s.lng)}" target="_blank" rel="noopener">📍 View on map</a>
+      <a class="gmaps" href="${gmapsLink(s.lat,s.lng)}" target="_blank" rel="noopener">Directions →</a>
+      ${s.parking?`<a class="parking" href="${gmapsLink(s.parking.lat,s.parking.lng)}" target="_blank" rel="noopener">🅿️ ${s.parking.label} →</a>`:''}
+    `;
+    card.querySelectorAll('.gallery button').forEach(btn=>{
+      btn.addEventListener('click', ()=> openLightbox(btn.dataset.full, btn.dataset.alt));
+    });
+    section.appendChild(card);
+  });
+  zonesEl.appendChild(section);
+});
+
+// schematic map pins
+const mapEl = document.getElementById('map');
+spots.forEach(s=>{
+  const pin = document.createElement('div');
+  pin.className='pin';
+  pin.style.left = s.x+'%'; pin.style.top = s.y+'%';
+  pin.style.background = colors[s.zone];
+  pin.title = s.name;
+  pin.addEventListener('click', ()=>{
+    const card = document.getElementById('spot-'+s.lat+'-'+s.lng);
+    if(card){ card.scrollIntoView({behavior:'smooth', block:'center'}); }
+  });
+  mapEl.appendChild(pin);
+
+  if(s.parking){
+    const p = document.createElement('div');
+    p.className='pin parking';
+    p.style.left = s.parking.x+'%'; p.style.top = s.parking.y+'%';
+    p.textContent = 'P';
+    p.title = s.parking.label;
+    p.addEventListener('click', ()=> window.open(gmapsViewLink(s.parking.lat, s.parking.lng), '_blank'));
+    mapEl.appendChild(p);
+  }
+});
+</script>
+</body>
+</html>
