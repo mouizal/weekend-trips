@@ -43,8 +43,17 @@ header.hero p{color:#d8e8e0; margin:0; font-size:.95rem; max-width:60ch}
 .zoom-ctrl button{width:40px; height:40px; border-radius:10px; border:none; background:rgba(255,255,255,.92); color:#231f1a; font-size:22px; font-weight:600; line-height:1; box-shadow:0 1px 4px rgba(0,0,0,.35); cursor:pointer}
 .zoom-ctrl button:disabled{opacity:.4; cursor:default}
 #map img.basemap{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block}
-.pin{position:absolute; width:16px; height:16px; margin:-8px 0 0 -8px; border-radius:50%; border:2px solid #fff; box-shadow:0 1px 3px rgba(0,0,0,.35); cursor:pointer}
-.pin.parking{width:18px; height:18px; margin:-9px 0 0 -9px; border-radius:5px; display:flex; align-items:center; justify-content:center; font-size:10px; background:#fff; border:2px solid var(--accent-2)}
+.pin{position:absolute; width:22px; height:22px; margin:-11px 0 0 -11px; border-radius:50%; border:2px solid #fff; box-shadow:0 1px 3px rgba(0,0,0,.45); cursor:pointer; display:flex; align-items:center; justify-content:center; color:#fff; font:700 11px/1 'Inter',system-ui,sans-serif; z-index:2; padding:0}
+.pin.parking{width:20px; height:20px; margin:-10px 0 0 -10px; border-radius:5px; background:#fff; color:#b5542a; border:2px solid #b5542a; z-index:1}
+.pin.active{box-shadow:0 0 0 3px #fff, 0 0 0 6px rgba(0,0,0,.5); z-index:4}
+#popup{position:absolute; z-index:6; width:250px; background:var(--surface); color:var(--fg); border-radius:12px; box-shadow:0 4px 18px rgba(0,0,0,.4); padding:6px 10px; font-size:.85rem}
+#popup .row{display:flex; gap:8px; align-items:center; padding:6px 0}
+#popup .row + .row{border-top:1px solid var(--line)}
+#popup img{width:56px; height:42px; object-fit:cover; border-radius:6px; flex:none}
+#popup .name{font-weight:600; line-height:1.25}
+#popup .links{display:flex; flex-wrap:wrap; gap:4px 12px; margin-top:4px}
+#popup .links a, #popup .links button{font:600 .78rem 'Inter',system-ui,sans-serif; color:var(--accent); background:none; border:none; padding:0; cursor:pointer; text-decoration:none}
+.num{display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; border-radius:50%; color:#fff; font:700 11px/1 'Inter',system-ui,sans-serif; flex:none}
 .map-caption{text-align:center; font-size:.76rem; color:var(--muted); padding:8px 0 14px}
 
 main{padding-top:20px; padding-bottom:28px; max-width:780px; margin:0 auto}
@@ -61,7 +70,9 @@ main{padding-top:20px; padding-bottom:28px; max-width:780px; margin:0 auto}
 
 .card{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin-bottom:12px}
 .card-head{display:flex; justify-content:space-between; align-items:baseline; gap:10px; flex-wrap:wrap}
-.card-head h3{font-size:1rem}
+.card-head h3{font-size:1rem; display:flex; align-items:center; gap:8px}
+.card .onmap{margin-top:10px; display:inline-flex; align-items:center; gap:6px; font:600 .85rem 'Inter',system-ui,sans-serif; color:var(--fg); border:1px solid var(--line); padding:7px 12px; border-radius:999px; background:var(--bg); cursor:pointer}
+.card .onmap:hover{border-color:var(--fg)}
 .card-head .alt{font-size:.78rem; color:var(--muted); font-variant-numeric:tabular-nums}
 .card p{margin:6px 0 0; font-size:.88rem; line-height:1.5}
 .card p.tip{color:var(--muted)}
@@ -115,7 +126,7 @@ footer{text-align:center; color:var(--muted); font-size:.8rem; padding:20px 0}
       <button type="button" id="zoom-out" aria-label="Zoom out" disabled>−</button>
     </div>
   </div>
-  <p class="map-caption">Use + / − to zoom, then drag to move around. Tap a pin to jump to its card.</p>
+  <p class="map-caption">Use + / − to zoom, then drag to move around. Tap a numbered pin to see the spot; the same number is on its card below.</p>
 </div>
 
 <main>
@@ -184,6 +195,7 @@ const spots = [
 const zoneLabels = {osterseen:'Osterseen', kochelsee:'Kochelsee', kesselberg:'Kesselberg', walchensee:'Walchensee'};
 const zoneOrder = ['osterseen','kochelsee','kesselberg','walchensee'];
 const colors = {osterseen:'#2f6fb0', kochelsee:'#b5542a', kesselberg:'#7a5ca8', walchensee:'#2f8a5c'};
+spots.forEach((s,i)=> s.num = i+1);
 
 function gmapsLink(lat,lng){ return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`; }
 function gmapsViewLink(lat,lng){ return `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`; }
@@ -211,18 +223,20 @@ zoneOrder.forEach(z=>{
     card.className='card';
     card.id = 'spot-'+s.lat+'-'+s.lng;
     card.innerHTML = `
-      <div class="card-head"><h3>${s.name}</h3>${s.alt?`<span class="alt">${s.alt}</span>`:''}</div>
+      <div class="card-head"><h3><span class="num" style="background:${colors[s.zone]}">${s.num}</span>${s.name}</h3>${s.alt?`<span class="alt">${s.alt}</span>`:''}</div>
       <div class="gallery">${s.photos.map(p=>`<button type="button" data-full="img/full/${p}.jpg" data-alt="${s.name}"><img src="img/thumb/${p}.jpg" loading="lazy" alt="${s.name}"></button>`).join('')}</div>
       <p class="tip">${s.tip}</p>
       <p>${s.travel}</p>
       ${s.tags.length?`<div class="tags">${s.tags.map(t=>`<span class="tag${t.toLowerCase().includes('paid')||t.toLowerCase().includes('busy')||t.toLowerCase().includes('crowded')||t.toLowerCase().includes('no-fly')?' warn':''}">${t}</span>`).join('')}</div>`:''}
-      <a class="view" href="${gmapsViewLink(s.lat,s.lng)}" target="_blank" rel="noopener">📍 View on map</a>
+      <button type="button" class="onmap">🗺️ On trip map</button>
+      <a class="view" href="${gmapsViewLink(s.lat,s.lng)}" target="_blank" rel="noopener">📍 Google Maps</a>
       <a class="gmaps" href="${gmapsLink(s.lat,s.lng)}" target="_blank" rel="noopener">Directions →</a>
       ${s.parking?`<a class="parking" href="${gmapsLink(s.parking.lat,s.parking.lng)}" target="_blank" rel="noopener">🅿️ ${s.parking.label} →</a>`:''}
     `;
     card.querySelectorAll('.gallery button').forEach(btn=>{
       btn.addEventListener('click', ()=> openLightbox(btn.dataset.full, btn.dataset.alt));
     });
+    card.querySelector('.onmap').addEventListener('click', ()=> showOnMap(s));
     section.appendChild(card);
   });
   zonesEl.appendChild(section);
@@ -237,11 +251,10 @@ const zoomOutBtn = document.getElementById('zoom-out');
 const levels = [1, 1.8, 3, 4.5];
 let level = 0;
 
-function setZoom(newLevel){
-  const oldW = mapEl.offsetWidth, oldH = mapEl.offsetHeight;
-  // keep the point at the viewport center fixed
-  const cx = (viewport.scrollLeft + viewport.clientWidth/2) / oldW;
-  const cy = (viewport.scrollTop + viewport.clientHeight/2) / oldH;
+// fx, fy: optional map fractions (0-1) to center on; default keeps the current center
+function setZoom(newLevel, fx, fy){
+  const cx = fx ?? (viewport.scrollLeft + viewport.clientWidth/2) / mapEl.offsetWidth;
+  const cy = fy ?? (viewport.scrollTop + viewport.clientHeight/2) / mapEl.offsetHeight;
   level = newLevel;
   const z = levels[level];
   viewport.classList.toggle('zoomed', z > 1);
@@ -251,33 +264,101 @@ function setZoom(newLevel){
   viewport.scrollTop = cy*mapEl.offsetHeight - viewport.clientHeight/2;
   zoomInBtn.disabled = level === levels.length-1;
   zoomOutBtn.disabled = level === 0;
+  if (currentMarker) openPopup(currentMarker);
 }
 zoomInBtn.addEventListener('click', ()=> setZoom(Math.min(level+1, levels.length-1)));
 zoomOutBtn.addEventListener('click', ()=> setZoom(Math.max(level-1, 0)));
 
 // map pins
+const markers = [];
 spots.forEach(s=>{
-  const pin = document.createElement('div');
-  pin.className='pin';
+  const pin = document.createElement('button');
+  pin.type = 'button';
+  pin.className = 'pin';
   pin.style.left = s.x+'%'; pin.style.top = s.y+'%';
   pin.style.background = colors[s.zone];
-  pin.title = s.name;
-  pin.addEventListener('click', ()=>{
-    const card = document.getElementById('spot-'+s.lat+'-'+s.lng);
-    if(card){ card.scrollIntoView({behavior:'smooth', block:'center'}); }
-  });
+  pin.textContent = s.num;
+  pin.setAttribute('aria-label', s.num+'. '+s.name);
   mapEl.appendChild(pin);
+  markers.push({kind:'spot', spot:s, x:s.x, y:s.y, el:pin});
 
   if(s.parking){
-    const p = document.createElement('div');
-    p.className='pin parking';
+    const p = document.createElement('button');
+    p.type = 'button';
+    p.className = 'pin parking';
     p.style.left = s.parking.x+'%'; p.style.top = s.parking.y+'%';
     p.textContent = 'P';
-    p.title = s.parking.label;
-    p.addEventListener('click', ()=> window.open(gmapsViewLink(s.parking.lat, s.parking.lng), '_blank'));
+    p.setAttribute('aria-label', s.parking.label);
     mapEl.appendChild(p);
+    markers.push({kind:'parking', spot:s, x:s.parking.x, y:s.parking.y, el:p});
   }
 });
+markers.forEach(m => m.el.addEventListener('click', e => { e.stopPropagation(); openPopup(m); }));
+
+// popup
+const popup = document.createElement('div');
+popup.id = 'popup';
+popup.hidden = true;
+popup.addEventListener('click', e => e.stopPropagation());
+mapEl.appendChild(popup);
+let currentMarker = null;
+
+function popupRow(m){
+  const s = m.spot;
+  if (m.kind === 'parking') {
+    const p = s.parking;
+    return `<div class="row">
+      <span class="num" style="background:#fff;color:#b5542a;border:2px solid #b5542a;border-radius:5px">P</span>
+      <div><div class="name">${p.label}</div>
+        <div class="links"><span style="color:var(--muted);font-size:.78rem">Parking for ${s.num}</span></div>
+        <div class="links">
+          <a href="${gmapsViewLink(p.lat,p.lng)}" target="_blank" rel="noopener">Google Maps</a>
+          <a href="${gmapsLink(p.lat,p.lng)}" target="_blank" rel="noopener">Directions →</a>
+        </div></div></div>`;
+  }
+  return `<div class="row">
+    <img src="img/thumb/${s.photos[0]}.jpg" alt="">
+    <div><div class="name"><span class="num" style="background:${colors[s.zone]};width:18px;height:18px;font-size:10px;margin-right:4px;vertical-align:-3px">${s.num}</span>${s.name}</div>
+      <div class="links">
+        <button type="button" data-card="${s.num}">Details ↓</button>
+        <a href="${gmapsViewLink(s.lat,s.lng)}" target="_blank" rel="noopener">Google Maps</a>
+        <a href="${gmapsLink(s.lat,s.lng)}" target="_blank" rel="noopener">Directions →</a>
+      </div></div></div>`;
+}
+
+function openPopup(m){
+  currentMarker = m;
+  const W = mapEl.offsetWidth, H = mapEl.offsetHeight;
+  // pins that overlap the tapped one at the current zoom are listed together
+  const group = markers
+    .filter(o => Math.hypot((o.x-m.x)/100*W, (o.y-m.y)/100*H) < 20)
+    .sort((a,b) => (a===m ? -1 : b===m ? 1 : 0));
+  markers.forEach(o => o.el.classList.toggle('active', group.includes(o)));
+  popup.innerHTML = group.map(popupRow).join('');
+  popup.querySelectorAll('[data-card]').forEach(b => b.addEventListener('click', () => {
+    const s = spots.find(x => x.num == b.dataset.card);
+    closePopup();
+    document.getElementById('spot-'+s.lat+'-'+s.lng).scrollIntoView({behavior:'smooth', block:'center'});
+  }));
+  popup.hidden = false;
+  const px = m.x/100*W, py = m.y/100*H, pw = popup.offsetWidth, ph = popup.offsetHeight;
+  const visibleTop = viewport.classList.contains('zoomed') ? viewport.scrollTop : 0;
+  popup.style.left = Math.max(6, Math.min(px - pw/2, W - pw - 6)) + 'px';
+  popup.style.top = (py - ph - 18 >= visibleTop ? py - ph - 18 : py + 18) + 'px';
+}
+function closePopup(){
+  currentMarker = null;
+  popup.hidden = true;
+  markers.forEach(o => o.el.classList.remove('active'));
+}
+mapEl.addEventListener('click', closePopup);
+
+function showOnMap(s){
+  closePopup();
+  setZoom(2, s.x/100, s.y/100);
+  openPopup(markers.find(m => m.kind === 'spot' && m.spot === s));
+  document.getElementById('map-frame').scrollIntoView({behavior:'smooth', block:'start'});
+}
 </script>
 </body>
 </html>
