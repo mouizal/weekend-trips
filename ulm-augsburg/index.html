@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ulm, Augsburg &amp; Aichach — photo spots</title>
-<meta name="claude:search" content="Photo trip planner for Ulm, Augsburg and Aichach in Bavaria and Baden-Württemberg. Two zoomable satellite maps with numbered pins, photo cards with tips, access, opening hours and parking links, and a suggested two-day plan. A mobile-friendly location-scouting guide."><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap">
+<meta name="claude:search" content="Photo trip planner for Ulm, Augsburg and Aichach in Bavaria and Baden-Württemberg. Two zoomable OpenStreetMap maps with numbered pins, photo cards with tips, access, opening hours and parking links, and a suggested two-day plan. A mobile-friendly location-scouting guide."><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap">
 <style>
 :root{
   --bg:#f6f3ec; --surface:#ffffff; --fg:#231f1a; --muted:#6b6358;
@@ -168,7 +168,7 @@ footer{text-align:center; color:var(--muted); font-size:.78rem; padding:22px 14p
       <p>Spots 1–7, plus Ivan Bahrianyi’s grave (13). The old town spots are within 500 m of the Minster.</p>
     </div>
     <div class="map-wrap" data-map="ulm"></div>
-    <p class="map-caption">+ / − to zoom, then drag. Imagery © Esri, Maxar, Earthstar Geographics.</p>
+    <p class="map-caption">+ / − to zoom, then drag. Map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.</p>
     <div class="zones" data-region="ulm"></div>
   </section>
 
@@ -178,7 +178,7 @@ footer{text-align:center; color:var(--muted); font-size:.78rem; padding:22px 14p
       <p>Spots 8–12, about 1 h east of Ulm. Everything here is by car.</p>
     </div>
     <div class="map-wrap" data-map="east"></div>
-    <p class="map-caption">+ / − to zoom, then drag. Imagery © Esri, Maxar, Earthstar Geographics.</p>
+    <p class="map-caption">+ / − to zoom, then drag. Map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.</p>
     <div class="zones" data-region="east"></div>
   </section>
 
@@ -190,7 +190,7 @@ footer{text-align:center; color:var(--muted); font-size:.78rem; padding:22px 14p
 
 <script>
 const maps = {
-  ulm:  {img:'img/basemap-ulm',  n:48.408, s:48.353, w:9.978,  e:10.050, aspect:3355/3859},
+  ulm:  {img:'img/basemap-ulm',  n:48.408, s:48.353, w:9.978,  e:10.050, aspect:1677/1929},
   east: {img:'img/basemap-east', n:48.480, s:48.270, w:10.845, e:11.205, aspect:2097/1842},
 };
 const zones = {
@@ -331,7 +331,7 @@ Object.entries(maps).forEach(([key, m])=>{
   const wrap = document.querySelector(`.map-wrap[data-map="${key}"]`);
   wrap.innerHTML = `
     <div class="map-viewport"><div class="map" style="aspect-ratio:${m.aspect}">
-      <img class="basemap" src="${m.img}.jpg" alt="Satellite map">
+      <img class="basemap" src="${m.img}.jpg" alt="OpenStreetMap map">
     </div></div>
     <div class="zoom-ctrl">
       <button type="button" class="zin" aria-label="Zoom in">+</button>
