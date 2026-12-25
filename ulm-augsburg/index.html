@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ulm, Augsburg &amp; Aichach — photo spots</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --bg:#f6f3ec; --surface:#ffffff; --fg:#231f1a; --muted:#6b6358;
+  --line:#e4ddcf; --accent:#2f5d4f; --accent-2:#b5542a;
+  --map-bg:#dce7e0;
+  --zone-oldtown:#2f6fb0; --zone-pfuhl:#7a5ca8; --zone-wiblingen:#b07a1f; --zone-neuulm:#5a6470;
+  --zone-augsburg:#b5542a; --zone-kissing:#2f8a5c; --zone-aichach:#a83f6b;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#15140f; --surface:#1f1d17; --fg:#ece7da; --muted:#a39d8c;
+    --line:#332f26; --accent:#6fb89f; --accent-2:#e08c5e;
+    --map-bg:#1b2420;
+    --zone-oldtown:#6fa8dc; --zone-pfuhl:#b49ce0; --zone-wiblingen:#e0b45e; --zone-neuulm:#a3adb8;
+    --zone-augsburg:#e08c5e; --zone-kissing:#6fcf9b; --zone-aichach:#e07fa8;
+    color-scheme: dark;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth; scroll-padding-top:58px; -webkit-text-size-adjust:100%}
+body{background:var(--bg); color:var(--fg); font-family:'Inter',system-ui,sans-serif; margin:0; line-height:1.5}
+h1,h2,h3{font-family:'Fraunces',serif; font-weight:600; margin:0; line-height:1.25}
+.wrap{padding-left:max(14px, env(safe-area-inset-left)); padding-right:max(14px, env(safe-area-inset-right)); max-width:720px; margin:0 auto}
+
+header.hero{background:linear-gradient(160deg,var(--accent),#1c4337); padding-top:24px; padding-bottom:20px}
+header.hero h1{color:#fdfbf4; font-size:clamp(1.45rem,6vw,2.1rem); text-wrap:balance}
+header.hero p{color:#d8e8e0; margin:6px 0 0; font-size:.92rem}
+
+/* sticky jump bar: swipe sideways on a phone */
+nav.jump{position:sticky; top:0; z-index:20; background:var(--bg); border-bottom:1px solid var(--line)}
+nav.jump .wrap{display:flex; gap:8px; overflow-x:auto; padding-top:9px; padding-bottom:9px; scrollbar-width:none; -webkit-overflow-scrolling:touch}
+nav.jump .wrap::-webkit-scrollbar{display:none}
+nav.jump a{flex:none; display:inline-flex; align-items:center; gap:6px; font-size:.84rem; font-weight:600; color:var(--fg); text-decoration:none; border:1px solid var(--line); background:var(--surface); padding:7px 12px; border-radius:999px; white-space:nowrap}
+nav.jump a i{width:9px; height:9px; border-radius:50%; display:inline-block}
+
+section.region{padding-top:18px}
+.region-head{margin-bottom:10px}
+.region-head h2{font-size:1.25rem}
+.region-head p{margin:4px 0 0; font-size:.86rem; color:var(--muted)}
+
+/* map */
+.map-wrap{background:var(--map-bg); border-radius:14px; overflow:hidden; position:relative; margin:0 -2px}
+.map-viewport{overflow:hidden}
+.map-viewport.zoomed{overflow:auto; height:62vh; max-height:620px; -webkit-overflow-scrolling:touch; overscroll-behavior:auto}
+.map{position:relative; width:100%}
+.map img.basemap{position:absolute; inset:0; width:100%; height:100%; display:block; user-select:none; -webkit-user-drag:none}
+.zoom-ctrl{position:absolute; bottom:10px; right:10px; display:flex; flex-direction:column; gap:8px; z-index:5}
+.zoom-ctrl button{width:44px; height:44px; border-radius:12px; border:none; background:rgba(255,255,255,.94); color:#231f1a; font-size:24px; font-weight:600; line-height:1; box-shadow:0 1px 4px rgba(0,0,0,.35); cursor:pointer}
+.zoom-ctrl button:disabled{opacity:.4; cursor:default}
+.pin{position:absolute; width:26px; height:26px; margin:-13px 0 0 -13px; border-radius:50%; border:2px solid #fff; box-shadow:0 1px 3px rgba(0,0,0,.5); cursor:pointer; display:flex; align-items:center; justify-content:center; color:#fff; font:700 12px/1 'Inter',system-ui,sans-serif; z-index:2; padding:0}
+.pin.parking{width:22px; height:22px; margin:-11px 0 0 -11px; border-radius:6px; background:#fff; color:#b5542a; border:2px solid #b5542a; z-index:1}
+.pin.active{box-shadow:0 0 0 3px #fff, 0 0 0 6px rgba(0,0,0,.5); z-index:4}
+.popup{position:absolute; z-index:6; width:min(270px, 84vw); background:var(--surface); color:var(--fg); border-radius:12px; box-shadow:0 4px 18px rgba(0,0,0,.4); padding:4px 10px; font-size:.86rem}
+.popup .row{display:flex; gap:9px; align-items:center; padding:8px 0}
+.popup .row + .row{border-top:1px solid var(--line)}
+.popup img{width:58px; height:44px; object-fit:cover; border-radius:6px; flex:none}
+.popup .name{font-weight:600; line-height:1.25}
+.popup .links{display:flex; flex-wrap:wrap; gap:4px 14px; margin-top:5px}
+.popup .links a, .popup .links button{font:600 .82rem 'Inter',system-ui,sans-serif; color:var(--accent); background:none; border:none; padding:2px 0; cursor:pointer; text-decoration:none}
+.map-caption{font-size:.76rem; color:var(--muted); margin:6px 2px 0}
+
+.num{display:inline-flex; align-items:center; justify-content:center; width:24px; height:24px; border-radius:50%; color:#fff; font:700 12px/1 'Inter',system-ui,sans-serif; flex:none}
+
+.plan{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin-top:18px}
+.plan h2{font-size:1.1rem; margin-bottom:8px}
+.plan h3{font-size:.98rem; margin:12px 0 6px}
+.plan ol{margin:0; padding-left:1.25em; display:flex; flex-direction:column; gap:7px; font-size:.9rem}
+.plan .note{margin:10px 0 0; font-size:.82rem; color:var(--muted)}
+
+.zone-title{display:flex; align-items:center; gap:8px; margin:22px 0 10px}
+.zone-title i{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none}
+.zone-title h3{font-size:1.05rem}
+
+.card{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:12px 14px 14px; margin-bottom:12px}
+.card-head{display:flex; justify-content:space-between; align-items:flex-start; gap:10px}
+.card-head h3{font-size:1rem; display:flex; align-items:flex-start; gap:8px}
+.card-head .alt{font-size:.78rem; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap; padding-top:3px}
+.card p{margin:7px 0 0; font-size:.9rem}
+.card p.lead{color:var(--muted)}
+.card dl{margin:8px 0 0; font-size:.88rem; display:grid; grid-template-columns:auto 1fr; gap:5px 10px}
+.card dt{font-weight:600; color:var(--muted); font-size:.8rem; padding-top:1px}
+.card dd{margin:0}
+.tags{display:flex; flex-wrap:wrap; gap:6px; margin-top:9px}
+.tag{font-size:.74rem; padding:3px 9px; border-radius:999px; background:var(--bg); border:1px solid var(--line); color:var(--muted)}
+.tag.warn{color:#9a3b1f; border-color:#d8a98f; background:rgba(181,84,42,.08)}
+@media (prefers-color-scheme: dark){ .tag.warn{color:#f0a480; border-color:#6b3e26; background:rgba(224,140,94,.12)} }
+
+/* photos: full card width, swipe sideways when there are several */
+.gallery{display:flex; gap:8px; overflow-x:auto; scroll-snap-type:x mandatory; margin:10px -14px 0; padding:0 14px 2px; scrollbar-width:none; -webkit-overflow-scrolling:touch}
+.gallery::-webkit-scrollbar{display:none}
+.gallery button{flex:0 0 100%; scroll-snap-align:center; height:210px; border-radius:10px; overflow:hidden; border:1px solid var(--line); padding:0; background:var(--bg); cursor:zoom-in; line-height:0}
+.gallery.multi button{flex-basis:86%}
+.gallery img{display:block; height:100%; width:100%; object-fit:cover}
+.nophoto{margin-top:10px; font-size:.8rem; color:var(--muted); border:1px dashed var(--line); border-radius:10px; padding:10px; text-align:center}
+
+/* buttons: 2-column grid on a phone so each is an easy tap */
+.actions{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px}
+.actions > *{display:flex; align-items:center; justify-content:center; gap:6px; min-height:42px; font:600 .84rem 'Inter',system-ui,sans-serif; text-decoration:none; border:1px solid var(--line); border-radius:12px; padding:8px 10px; background:var(--bg); color:var(--fg); cursor:pointer; text-align:center}
+.actions .go{color:var(--accent)}
+.actions .park{color:var(--accent-2); grid-column:1 / -1}
+@media (min-width:560px){ .actions{display:flex; flex-wrap:wrap} .actions > *{min-height:38px; border-radius:999px; padding:7px 14px} .actions .park{grid-column:auto} }
+
+footer{text-align:center; color:var(--muted); font-size:.78rem; padding:22px 14px 34px}
+
+#lightbox{position:fixed; inset:0; background:rgba(10,10,8,.94); display:none; align-items:center; justify-content:center; z-index:50; padding:16px}
+#lightbox.open{display:flex}
+#lightbox img{max-width:100%; max-height:100%; border-radius:6px}
+#lightbox .close{position:absolute; top:max(14px, env(safe-area-inset-top)); right:14px; width:42px; height:42px; border-radius:50%; background:rgba(255,255,255,.18); color:#fff; border:none; font-size:18px; cursor:pointer}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <h1>Ulm, Augsburg &amp; Aichach</h1>
+    <p>12 photo spots from Location Scout plus one extra stop, on two maps. Tap a numbered pin, or scroll down to the cards.</p>
+  </div>
+</header>
+
+<nav class="jump" aria-label="Jump to">
+  <div class="wrap">
+    <a href="#plan">🗓️ Plan</a>
+    <a href="#region-ulm"><i style="background:var(--zone-oldtown)"></i>Ulm map</a>
+    <a href="#zone-oldtown"><i style="background:var(--zone-oldtown)"></i>Old town</a>
+    <a href="#zone-pfuhl"><i style="background:var(--zone-pfuhl)"></i>Pfuhl</a>
+    <a href="#zone-wiblingen"><i style="background:var(--zone-wiblingen)"></i>Wiblingen</a>
+    <a href="#zone-neuulm"><i style="background:var(--zone-neuulm)"></i>Bahrianyi grave</a>
+    <a href="#region-east"><i style="background:var(--zone-augsburg)"></i>East map</a>
+    <a href="#zone-augsburg"><i style="background:var(--zone-augsburg)"></i>Augsburg</a>
+    <a href="#zone-kissing"><i style="background:var(--zone-kissing)"></i>Kissing</a>
+    <a href="#zone-aichach"><i style="background:var(--zone-aichach)"></i>Aichach</a>
+  </div>
+</nav>
+
+<main class="wrap">
+
+  <div class="plan" id="plan">
+    <h2>A possible way to split it</h2>
+    <p class="note" style="margin-top:0">Ulm and Augsburg are about 1 h apart by car, and both areas have a sunset spot, so two days may be more relaxed than one. Sunset is around 16:20 in late December.</p>
+    <h3>Day 1 — Ulm</h3>
+    <ol>
+      <li><b>Morning</b> — Old town on foot (1, 2, 4), then the Danube bridge (5), about 15 min walk.</li>
+      <li><b>Late morning</b> — Minster tower (3): winter 10:00–16:00, €9; level 2 may close when icy.</li>
+      <li><b>12:00–16:00</b> — Wiblingen library (7): weekends and public holidays only in winter, no tripod.</li>
+      <li><b>Sunset</b> — Kapellenberg in Pfuhl (6) with a long lens, for the Minster against the afterglow.</li>
+    </ol>
+    <h3>Day 2 — Aichach &amp; Augsburg</h3>
+    <ol>
+      <li><b>Morning</b> — Oberwittelsbach church (11) and Maria Birnbaum (12), about 9 km apart; both photos show a misty, moody look.</li>
+      <li><b>Midday</b> — Gögginger Kurhaus (8), about 35 min away; hours not confirmed, ask at reception.</li>
+      <li><b>Mid-afternoon (~15:30)</b> — Weitmannsee (10): the main photo was taken on 3 Jan at 15:41.</li>
+      <li><b>Sunset</b> — Burgstallkapelle Kissing (9), about 3 km from the lake.</li>
+    </ol>
+    <p class="note">Drone spots (9, 10, 11, 12): the DIPUL map (maptool-dipul.dfs.de) shows no-fly and nature-reserve zones; the Kissinger Heide nature reserve is close to the Weitmannsee.</p>
+  </div>
+
+  <section class="region" id="region-ulm">
+    <div class="region-head">
+      <h2>Ulm &amp; Neu-Ulm</h2>
+      <p>Spots 1–7, plus Ivan Bahrianyi’s grave (13). The old town spots are within 500 m of the Minster.</p>
+    </div>
+    <div class="map-wrap" data-map="ulm"></div>
+    <p class="map-caption">+ / − to zoom, then drag. Imagery © Esri, Maxar, Earthstar Geographics.</p>
+    <div class="zones" data-region="ulm"></div>
+  </section>
+
+  <section class="region" id="region-east">
+    <div class="region-head">
+      <h2>Augsburg, Kissing &amp; Aichach</h2>
+      <p>Spots 8–12, about 1 h east of Ulm. Everything here is by car.</p>
+    </div>
+    <div class="map-wrap" data-map="east"></div>
+    <p class="map-caption">+ / − to zoom, then drag. Imagery © Esri, Maxar, Earthstar Geographics.</p>
+    <div class="zones" data-region="east"></div>
+  </section>
+
+</main>
+
+<footer>Made from your Location Scout findings. Opening hours checked on the official sites on 25 Dec 2026; parking spots from OpenStreetMap. Grave photo: Mnikh, Wikimedia Commons (public domain).</footer>
+
+<div id="lightbox"><button class="close" aria-label="Close">✕</button><img id="lightbox-img" src="" alt=""></div>
+
+<script>
+const maps = {
+  ulm:  {img:'img/basemap-ulm',  n:48.408, s:48.353, w:9.978,  e:10.050, aspect:3355/3859},
+  east: {img:'img/basemap-east', n:48.480, s:48.270, w:10.845, e:11.205, aspect:2097/1842},
+};
+const zones = {
+  oldtown:  {region:'ulm',  label:'Old town & Danube', color:'#2f6fb0'},
+  pfuhl:    {region:'ulm',  label:'Pfuhl (Neu-Ulm)',   color:'#7a5ca8'},
+  wiblingen:{region:'ulm',  label:'Wiblingen',         color:'#b07a1f'},
+  neuulm:   {region:'ulm',  label:'Neu-Ulm cemetery',  color:'#5a6470'},
+  augsburg: {region:'east', label:'Augsburg-Göggingen',color:'#b5542a'},
+  kissing:  {region:'east', label:'Kissing',           color:'#2f8a5c'},
+  aichach:  {region:'east', label:'Around Aichach',    color:'#a83f6b'},
+};
+
+const P_RATHAUS = {lat:48.397379, lng:9.993029, label:'Parkhaus am Rathaus (paid)'};
+const spots = [
+  {zone:'oldtown', name:'Donauwiese — city wall & Metzgerturm', lat:48.39523, lng:9.99282, alt:'466 m', photos:['1'],
+   lead:'From the Danube meadow: gabled houses above the medieval wall, the leaning Metzgerturm, and the Minster spire behind.',
+   tips:'No tips on the listing. The wall faces the river, so the façades get the sun from the south.',
+   access:'Old town, on foot. Paid garages nearby, e.g. Parkhaus am Rathaus (about 200 m).', tags:['On foot'], parking:P_RATHAUS},
+  {zone:'oldtown', name:'Donauufer — riverside path', lat:48.39526, lng:9.9916, alt:'469 m', photos:['2'],
+   lead:'Street scene on the Danube path, about 90 m from spot 1: people running, cycling, sitting by the water.',
+   tips:'No tips on the listing. How busy it is depends a lot on the season; worth waiting for a moment.',
+   access:'Park in one of the Ulm garages and walk.', tags:['On foot','Street'], parking:P_RATHAUS},
+  {zone:'oldtown', name:'View from the Minster tower', lat:48.39881, lng:9.99189, alt:'478 m', photos:['3'],
+   lead:'Straight down onto the square: paving grid, the fountain, people and long shadows.',
+   tips:'The listing photo was taken in summer; in winter there may be fewer people and the fountain may be drained.',
+   access:'Tower: winter 10:00–16:00, 560 steps to the 102 m platform, €9 adult. Level 2 may close when icy, level 3 is closed for now. Church on 31 Dec: 10:00–12:00 only.',
+   tags:['€9','Stairs','Closes if icy'], parking:P_RATHAUS},
+  {zone:'oldtown', name:'Ulm Minster — west façade', lat:48.39841, lng:9.99066, alt:'477 m', photos:['4'],
+   lead:'The world’s tallest church tower (161.5 m), right in front of you on the Münsterplatz.',
+   tips:'Busy square: an ND filter and a long exposure can blur people away. A wide lens is needed — the photographer used 16 mm on APS-C, vertical.',
+   access:'City centre, near the train station; paid parking.', tags:['ND filter','Wide angle','Crowded'], parking:P_RATHAUS},
+  {zone:'oldtown', name:'Minster from the Danube', lat:48.38994, lng:9.98675, alt:'467 m', photos:['5'],
+   lead:'From a pedestrian bridge: the river, a bridge and the Minster behind, reflected in the water. The photo is a winter shot.',
+   tips:'No tips on the listing. Calm water helps the reflection.',
+   access:'About 700 m (15 min walk) from spots 1–2. Park nearby and walk, or cycle.', tags:['Reflection']},
+
+  {zone:'pfuhl', name:'Minster telephoto from Kapellenberg, Pfuhl', lat:48.40098, lng:10.04133, alt:'490 m', photos:['6'],
+   lead:'About 3.8 km east of the Minster, looking west: the lit Minster against the orange afterglow. The most bookmarked spot on the list.',
+   tips:'About 400 mm focal length. Sunset and blue hour; in December the sun sets a little left of the Minster, the glow stays behind it.',
+   access:'By car. Parking at the Pfuhl cemetery (Neuer Friedhof).', tags:['Sunset','400 mm','Tripod'],
+   parking:{lat:48.402556, lng:10.042673, label:'Neuer Friedhof Pfuhl parking (free)'}},
+
+  {zone:'wiblingen', name:'Wiblingen Monastery Library', lat:48.36121, lng:9.99138, alt:'484 m', photos:['7'],
+   lead:'Baroque / rococo library hall in the former Benedictine monastery, about 4 km south of the Minster.',
+   tips:'Very wide lens (the photographer used 12 mm). Tripods and selfie sticks are not allowed indoors, so handheld: higher ISO or lean on something.',
+   access:'Winter (1 Nov – 14 Mar): Sat, Sun and public holidays only, 12:00–16:00 — so 25 & 26 Dec, 1 & 6 Jan should be open. €6 adult, €3 reduced. Bus 4 from Ehinger Tor to “Kloster Wiblingen”. Address: Schlossstraße 38.',
+   tags:['Indoor','No tripod','€6','Weekends only'],
+   parking:{lat:48.362092, lng:9.990961, label:'Free parking near the monastery'}},
+
+  {zone:'augsburg', name:'Gögginger Kurhaus — the hall', lat:48.34145, lng:10.87032, alt:'487 m', photos:['8','9'],
+   lead:'Historic spa house in Augsburg-Göggingen: galleries, cast-iron columns, stained glass, red seats.',
+   tips:'The listing tips are generic (wide angle, golden hour for the outside, tripod in low light). For the hall, it may be worth asking at reception whether a tripod is fine.',
+   access:'Ask permission at reception — photographers are welcome. Check that the office is staffed and note the opening hours; I could not confirm them online. Parking opposite.',
+   tags:['Indoor','Ask at reception','Hours unconfirmed'],
+   parking:{lat:48.342484, lng:10.870049, label:'Parking by the Kurhaus (free)'}},
+
+  {zone:'kissing', name:'Burgstallkapelle Kissing', lat:48.29425, lng:10.98921, photos:['10'],
+   lead:'Chapel with onion domes on the hill of a medieval castle site, above the Lech valley. Little known.',
+   tips:'Drone, because the chapel sits on a hill; from the ground you shoot it from below. Check drone rules first.',
+   access:'Car park right at the spot.', tags:['Drone','Sunset'],
+   parking:{lat:48.294061, lng:10.990869, label:'Parking below the chapel (free)'}},
+  {zone:'kissing', name:'Weitmannsee — turquoise water from above', lat:48.28345, lng:10.94933, photos:['11','12'],
+   lead:'Turquoise water with gravel bars and dry reeds. The main photo was taken on 3 January at 15:41 — same season, low sun.',
+   tips:'Drone. Go to the south side: fewer people and no swimming area. The Kissinger Heide nature reserve is close by — check zones on DIPUL.',
+   access:'Location Scout mentions free parking (marker on its map). The nearest public parking on OpenStreetMap is about 1.2 km north.',
+   tags:['Drone','Check drone zones'],
+   parking:{lat:48.294362, lng:10.949745, label:'Public parking, ~1.2 km north'}},
+
+  {zone:'aichach', name:'Oberwittelsbach castle church', lat:48.46829, lng:11.17611, photos:['13'],
+   lead:'Brick church with an unusual look, in the forest on the site of the Wittelsbach castle, near Aichach. Little known.',
+   tips:'The drone gives the view over the forest, but it’s worth seeing from the ground too. Check drone rules.',
+   access:'Parking nearby.', tags:['Drone'],
+   parking:{lat:48.469113, lng:11.178378, label:'Parking near the church (free)'}},
+  {zone:'aichach', name:'Maria Birnbaum', lat:48.39279, lng:11.16133, photos:['14'],
+   lead:'Baroque pilgrimage church in Sielenbach, about 9 km south of Oberwittelsbach.',
+   tips:'Drone for the angle. A stream across the road reflects the church. Check drone rules.',
+   access:'Easy to find; car park right in front.', tags:['Drone','Reflection'],
+   parking:{lat:48.392708, lng:11.161080, label:'Car park in front of the church'}},
+
+  {zone:'neuulm', name:'Grave of Ivan Bahrianyi — Neu-Ulm main cemetery', lat:48.39014, lng:10.01152, photos:['15'],
+   lead:'Ukrainian writer Ivan Bahrianyi (1906–1963), author of “The Hunters and the Hunted” (Tyhrolovy) and “The Garden of Gethsemane”. After the war he lived in the Neu-Ulm displaced-persons camp; he is buried here with his wife. The headstone, with his portrait in relief, is by the Canadian-Ukrainian sculptor Leo Mol.',
+   tips:'Not a Location Scout spot. The exact position of the grave inside the cemetery is not published online — the pin is the middle of the cemetery; the cemetery office or staff may help.',
+   access:'About 1.5 km south-east of the Minster, across the Danube in Neu-Ulm. Main entrance on the north side; free cemetery parking next to it. Opening hours not found online.',
+   tags:['Not a photo spot','Hours unconfirmed'],
+   parking:{lat:48.391780, lng:10.011874, label:'Cemetery parking, north entrance (free)'}},
+];
+spots.forEach((s,i)=> s.num = i+1);
+
+// Web-Mercator projection into each map's bounding box (in %)
+function merc(lat){ const r = lat*Math.PI/180; return Math.log(Math.tan(Math.PI/4 + r/2)); }
+function project(m, lat, lng){
+  return { x: (lng-m.w)/(m.e-m.w)*100, y: (merc(m.n)-merc(lat))/(merc(m.n)-merc(m.s))*100 };
+}
+const gView = (lat,lng)=>`https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+const gDir  = (lat,lng)=>`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+const colorOf = s => zones[s.zone].color;
+
+// lightbox
+const lightbox = document.getElementById('lightbox');
+const lightboxImg = document.getElementById('lightbox-img');
+function openLightbox(src, alt){ lightboxImg.src = src; lightboxImg.alt = alt; lightbox.classList.add('open'); }
+lightbox.addEventListener('click', ()=> lightbox.classList.remove('open'));
+
+// cards
+Object.entries(zones).forEach(([z, zone])=>{
+  const host = document.querySelector(`.zones[data-region="${zone.region}"]`);
+  const title = document.createElement('div');
+  title.className = 'zone-title'; title.id = 'zone-'+z;
+  title.innerHTML = `<i style="background:var(--zone-${z})"></i><h3>${zone.label}</h3>`;
+  host.appendChild(title);
+  spots.filter(s=>s.zone===z).forEach(s=>{
+    const card = document.createElement('article');
+    card.className = 'card'; card.id = 'spot-'+s.num;
+    const warn = t => /€|closes|no tripod|crowded|check|unconfirmed|weekends/i.test(t);
+    card.innerHTML = `
+      <div class="card-head"><h3><span class="num" style="background:${colorOf(s)}">${s.num}</span><span>${s.name}</span></h3>${s.alt?`<span class="alt">${s.alt}</span>`:''}</div>
+      ${s.photos.length
+        ? `<div class="gallery${s.photos.length>1?' multi':''}">${s.photos.map(p=>`<button type="button" data-full="img/full/${p}.jpg"><img src="img/thumb/${p}.jpg" loading="lazy" alt="${s.name}"></button>`).join('')}</div>`
+        : `<div class="nophoto">Photo not added yet</div>`}
+      <p class="lead">${s.lead}</p>
+      <dl><dt>Tips</dt><dd>${s.tips}</dd><dt>Access</dt><dd>${s.access}</dd></dl>
+      ${s.tags.length?`<div class="tags">${s.tags.map(t=>`<span class="tag${warn(t)?' warn':''}">${t}</span>`).join('')}</div>`:''}
+      <div class="actions">
+        <button type="button" class="onmap">🗺️ On map</button>
+        <a class="go" href="${gDir(s.lat,s.lng)}" target="_blank" rel="noopener">🧭 Directions</a>
+        ${s.parking?`<a class="park" href="${gDir(s.parking.lat,s.parking.lng)}" target="_blank" rel="noopener">🅿️ ${s.parking.label}</a>`:''}
+      </div>`;
+    card.querySelectorAll('.gallery button').forEach(b=> b.addEventListener('click', ()=> openLightbox(b.dataset.full, s.name)));
+    card.querySelector('.onmap').addEventListener('click', ()=> showOnMap(s));
+    host.appendChild(card);
+  });
+});
+
+// maps
+const levels = [1, 2, 3.5, 5];
+const mapState = {};
+Object.entries(maps).forEach(([key, m])=>{
+  const wrap = document.querySelector(`.map-wrap[data-map="${key}"]`);
+  wrap.innerHTML = `
+    <div class="map-viewport"><div class="map" style="aspect-ratio:${m.aspect}">
+      <img class="basemap" src="${m.img}.jpg" alt="Satellite map">
+    </div></div>
+    <div class="zoom-ctrl">
+      <button type="button" class="zin" aria-label="Zoom in">+</button>
+      <button type="button" class="zout" aria-label="Zoom out" disabled>−</button>
+    </div>`;
+  const st = {key, m, wrap, level:0, markers:[], current:null,
+    viewport: wrap.querySelector('.map-viewport'), mapEl: wrap.querySelector('.map'),
+    img: wrap.querySelector('img.basemap'), zin: wrap.querySelector('.zin'), zout: wrap.querySelector('.zout')};
+  mapState[key] = st;
+
+  const popup = document.createElement('div');
+  popup.className = 'popup'; popup.hidden = true;
+  popup.addEventListener('click', e=> e.stopPropagation());
+  st.mapEl.appendChild(popup); st.popup = popup;
+
+  spots.filter(s=> zones[s.zone].region===key).forEach(s=>{
+    s.map = key;
+    const p = project(m, s.lat, s.lng); s.x = p.x; s.y = p.y;
+    addMarker(st, {kind:'spot', spot:s, x:p.x, y:p.y}, s.num, colorOf(s));
+    if (s.parking && !st.markers.some(o=> o.kind==='parking' && o.spot.parking===s.parking)) {
+      const q = project(m, s.parking.lat, s.parking.lng);
+      addMarker(st, {kind:'parking', spot:s, x:q.x, y:q.y}, 'P');
+    }
+  });
+
+  st.zin.addEventListener('click', ()=> setZoom(st, Math.min(st.level+1, levels.length-1)));
+  st.zout.addEventListener('click', ()=> setZoom(st, Math.max(st.level-1, 0)));
+  st.mapEl.addEventListener('click', ()=> closePopup(st));
+});
+
+function addMarker(st, mk, text, color){
+  const el = document.createElement('button');
+  el.type = 'button';
+  el.className = 'pin' + (mk.kind==='parking' ? ' parking' : '');
+  el.style.left = mk.x+'%'; el.style.top = mk.y+'%';
+  if (color) el.style.background = color;
+  el.textContent = text;
+  el.setAttribute('aria-label', mk.kind==='parking' ? mk.spot.parking.label : mk.spot.num+'. '+mk.spot.name);
+  el.addEventListener('click', e=>{ e.stopPropagation(); openPopup(st, mk); });
+  mk.el = el;
+  st.mapEl.appendChild(el);
+  st.markers.push(mk);
+}
+
+function setZoom(st, newLevel, fx, fy){
+  const {viewport, mapEl} = st;
+  const cx = fx ?? (viewport.scrollLeft + viewport.clientWidth/2) / mapEl.offsetWidth;
+  const cy = fy ?? (viewport.scrollTop + viewport.clientHeight/2) / mapEl.offsetHeight;
+  st.level = newLevel;
+  const z = levels[newLevel];
+  viewport.classList.toggle('zoomed', z > 1);
+  mapEl.style.width = (z*100)+'%';
+  if (z > 1 && !st.img.src.includes('@2x')) st.img.src = st.m.img+'@2x.jpg';
+  viewport.scrollLeft = cx*mapEl.offsetWidth - viewport.clientWidth/2;
+  viewport.scrollTop = cy*mapEl.offsetHeight - viewport.clientHeight/2;
+  st.zin.disabled = newLevel === levels.length-1;
+  st.zout.disabled = newLevel === 0;
+  if (st.current) openPopup(st, st.current);
+}
+
+function popupRow(mk){
+  const s = mk.spot;
+  if (mk.kind === 'parking') {
+    const p = s.parking;
+    const users = spots.filter(o=> o.parking===p).map(o=>o.num).join(', ');
+    return `<div class="row">
+      <span class="num" style="background:#fff;color:#b5542a;border:2px solid #b5542a;border-radius:6px">P</span>
+      <div><div class="name">${p.label}</div>
+        <div class="links"><span style="color:var(--muted);font-size:.78rem">Parking for ${users}</span></div>
+        <div class="links"><a href="${gView(p.lat,p.lng)}" target="_blank" rel="noopener">Google Maps</a>
+          <a href="${gDir(p.lat,p.lng)}" target="_blank" rel="noopener">Directions →</a></div></div></div>`;
+  }
+  const thumb = s.photos.length ? `<img src="img/thumb/${s.photos[0]}.jpg" alt="">` : '';
+  return `<div class="row">${thumb}
+    <div><div class="name"><span class="num" style="background:${colorOf(s)};width:19px;height:19px;font-size:10px;margin-right:4px;vertical-align:-4px">${s.num}</span>${s.name}</div>
+      <div class="links"><button type="button" data-card="${s.num}">Details ↓</button>
+        <a href="${gDir(s.lat,s.lng)}" target="_blank" rel="noopener">Directions →</a></div></div></div>`;
+}
+
+function openPopup(st, mk){
+  st.current = mk;
+  const {mapEl, viewport, popup} = st;
+  const W = mapEl.offsetWidth, H = mapEl.offsetHeight;
+  // pins overlapping the tapped one at this zoom are listed together
+  const group = st.markers
+    .filter(o=> Math.hypot((o.x-mk.x)/100*W, (o.y-mk.y)/100*H) < 24)
+    .sort((a,b)=> a===mk ? -1 : b===mk ? 1 : 0);
+  st.markers.forEach(o=> o.el.classList.toggle('active', group.includes(o)));
+  popup.innerHTML = group.map(popupRow).join('');
+  popup.querySelectorAll('[data-card]').forEach(b=> b.addEventListener('click', ()=>{
+    closePopup(st);
+    document.getElementById('spot-'+b.dataset.card).scrollIntoView({behavior:'smooth', block:'start'});
+  }));
+  popup.hidden = false;
+  const zoomed = viewport.classList.contains('zoomed');
+  const visL = zoomed ? viewport.scrollLeft : 0, visW = zoomed ? viewport.clientWidth : W;
+  const visT = zoomed ? viewport.scrollTop : 0;
+  const px = mk.x/100*W, py = mk.y/100*H, pw = popup.offsetWidth, ph = popup.offsetHeight;
+  popup.style.left = Math.max(visL+6, Math.min(px - pw/2, visL + visW - pw - 6)) + 'px';
+  popup.style.top = (py - ph - 20 >= visT ? py - ph - 20 : py + 20) + 'px';
+}
+function closePopup(st){
+  st.current = null; st.popup.hidden = true;
+  st.markers.forEach(o=> o.el.classList.remove('active'));
+}
+
+function showOnMap(s){
+  const st = mapState[s.map];
+  closePopup(st);
+  st.wrap.scrollIntoView({behavior:'smooth', block:'start'});
+  setZoom(st, 2, s.x/100, s.y/100);
+  openPopup(st, st.markers.find(o=> o.kind==='spot' && o.spot===s));
+}
+</script>
+</body>
+</html>
